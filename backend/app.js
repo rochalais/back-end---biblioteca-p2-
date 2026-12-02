@@ -2,6 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const db = require('./config/db_sequelize');
 const livroRoutes = require('./routes/livroRoutes');
+const usuarioRoutes = require('./routes/usuarioRoutes');
 
 const app = express();
 
@@ -11,6 +12,7 @@ app.use(express.json());
 app.use(cors({ origin: 'http://localhost:5173' }));
 
 app.use(livroRoutes);
+app.use(usuarioRoutes);
 
 // rota que não existe
 app.use((req, res) => {

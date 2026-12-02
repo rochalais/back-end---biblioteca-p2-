@@ -19,5 +19,6 @@ db.Sequelize = Sequelize;
 db.sequelize = sequelize;
 
 db.livro = require('../models/livro.js')(sequelize, Sequelize);
+db.usuario = require('../models/usuario.js')(sequelize, Sequelize);
 
 module.exports = db;

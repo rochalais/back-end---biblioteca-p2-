@@ -1,0 +1,1947 @@
+{
+	"info": {
+		"_postman_id": "85559c34-f9b9-4892-a61a-f4b5b4b97b75",
+		"name": "Biblioteca - API",
+		"description": "Testes da API do Projeto 2 (biblioteca).\n\nAntes de rodar: suba a API (npm start na pasta backend) e popule o banco com npm run seed.\n\nPara rodar tudo de uma vez use o Runner do Postman (Run collection) na ordem das pastas. Os tokens são salvos automaticamente nas variáveis da coleção pelas requisições de login.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"auth": {
+		"type": "bearer",
+		"bearer": [
+			{
+				"key": "token",
+				"value": "{{tokenAdmin}}",
+				"type": "string"
+			}
+		]
+	},
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:8081"
+		},
+		{
+			"key": "tokenAdmin",
+			"value": ""
+		},
+		{
+			"key": "tokenUsuario",
+			"value": ""
+		},
+		{
+			"key": "usuarioComumId",
+			"value": ""
+		},
+		{
+			"key": "isbn",
+			"value": ""
+		},
+		{
+			"key": "livroId",
+			"value": ""
+		},
+		{
+			"key": "emailNovo",
+			"value": ""
+		},
+		{
+			"key": "novoUsuarioId",
+			"value": ""
+		},
+		{
+			"key": "isbnUnico",
+			"value": ""
+		},
+		{
+			"key": "livroUnicoId",
+			"value": ""
+		},
+		{
+			"key": "dataPrevista",
+			"value": ""
+		},
+		{
+			"key": "emprestimoId",
+			"value": ""
+		}
+	],
+	"item": [
+		{
+			"name": "1 - Autenticação",
+			"item": [
+				{
+					"name": "Login administrador",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Devolve o token e não devolve a senha', function () {",
+									"    const dados = pm.response.json();",
+									"    pm.expect(dados.token).to.be.a('string');",
+									"    pm.expect(dados.usuario.perfil).to.eql('admin');",
+									"    pm.expect(dados.usuario).to.not.have.property('senhaHash');",
+									"});",
+									"pm.collectionVariables.set('tokenAdmin', pm.response.json().token);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/login",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"login"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"admin@biblioteca.test\",\n  \"senha\": \"admin123\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					}
+				},
+				{
+					"name": "Login usuário comum",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.collectionVariables.set('tokenUsuario', pm.response.json().token);",
+									"pm.collectionVariables.set('usuarioComumId', pm.response.json().usuario.id);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/login",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"login"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"usuario@biblioteca.test\",\n  \"senha\": \"usuario123\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					}
+				},
+				{
+					"name": "Login inválido (senha errada)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 401', function () {",
+									"    pm.response.to.have.status(401);",
+									"});",
+									"pm.test('Código de erro LOGIN_INVALIDO', function () {",
+									"    pm.expect(pm.response.json().codigo).to.eql('LOGIN_INVALIDO');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/login",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"login"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"admin@biblioteca.test\",\n  \"senha\": \"senha-errada\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					}
+				},
+				{
+					"name": "Rota protegida sem token",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 401', function () {",
+									"    pm.response.to.have.status(401);",
+									"});",
+									"pm.test('Código de erro TOKEN_AUSENTE', function () {",
+									"    pm.expect(pm.response.json().codigo).to.eql('TOKEN_AUSENTE');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/livros",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"livros"
+							]
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					}
+				},
+				{
+					"name": "Rota protegida com token inválido",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 401', function () {",
+									"    pm.response.to.have.status(401);",
+									"});",
+									"pm.test('Código de erro TOKEN_INVALIDO', function () {",
+									"    pm.expect(pm.response.json().codigo).to.eql('TOKEN_INVALIDO');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/livros",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"livros"
+							]
+						},
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "token-que-nao-existe",
+									"type": "string"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Usuário comum tenta cadastrar livro",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 403', function () {",
+									"    pm.response.to.have.status(403);",
+									"});",
+									"pm.test('Código de erro ACESSO_NEGADO', function () {",
+									"    pm.expect(pm.response.json().codigo).to.eql('ACESSO_NEGADO');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/livros",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"livros"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"titulo\": \"Teste\",\n  \"autor\": \"Teste\",\n  \"isbn\": \"000\",\n  \"ano\": 2000,\n  \"quantidadeTotal\": 1\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{tokenUsuario}}",
+									"type": "string"
+								}
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "2 - Livros",
+			"item": [
+				{
+					"name": "Cadastrar livro",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.collectionVariables.set('isbn', 'TESTE-' + Date.now());"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 201', function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"pm.test('Disponível começa igual ao total', function () {",
+									"    const livro = pm.response.json();",
+									"    pm.expect(livro.quantidadeDisponivel).to.eql(livro.quantidadeTotal);",
+									"});",
+									"pm.collectionVariables.set('livroId', pm.response.json().id);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/livros",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"livros"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"titulo\": \"Capitães da Areia\",\n  \"autor\": \"Jorge Amado\",\n  \"isbn\": \"{{isbn}}\",\n  \"ano\": 1937,\n  \"quantidadeTotal\": 2\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Cadastrar livro com dados inválidos (sem título e autor)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 400', function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"pm.test('Código de erro DADOS_INVALIDOS', function () {",
+									"    pm.expect(pm.response.json().codigo).to.eql('DADOS_INVALIDOS');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/livros",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"livros"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"titulo\": \"\",\n  \"autor\": \"\",\n  \"isbn\": \"X-1\",\n  \"ano\": 2000,\n  \"quantidadeTotal\": 1\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Cadastrar livro com quantidade negativa",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 400', function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"pm.test('Código de erro DADOS_INVALIDOS', function () {",
+									"    pm.expect(pm.response.json().codigo).to.eql('DADOS_INVALIDOS');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/livros",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"livros"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"titulo\": \"Livro\",\n  \"autor\": \"Autor\",\n  \"isbn\": \"X-2\",\n  \"ano\": 2000,\n  \"quantidadeTotal\": -1\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Cadastrar livro com ISBN repetido",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 409', function () {",
+									"    pm.response.to.have.status(409);",
+									"});",
+									"pm.test('Código de erro ISBN_DUPLICADO', function () {",
+									"    pm.expect(pm.response.json().codigo).to.eql('ISBN_DUPLICADO');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/livros",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"livros"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"titulo\": \"Capitães da Areia\",\n  \"autor\": \"Jorge Amado\",\n  \"isbn\": \"{{isbn}}\",\n  \"ano\": 1937,\n  \"quantidadeTotal\": 2\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Listar livros",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Devolve uma lista', function () {",
+									"    pm.expect(pm.response.json()).to.be.an('array');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/livros",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"livros"
+							]
+						},
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{tokenUsuario}}",
+									"type": "string"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Pesquisar livros por título",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Todos os títulos contêm o texto pesquisado', function () {",
+									"    pm.response.json().forEach(function (livro) {",
+									"        pm.expect(livro.titulo.toLowerCase()).to.include('casmurro');",
+									"    });",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/livros?titulo=casmurro",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"livros"
+							],
+							"query": [
+								{
+									"key": "titulo",
+									"value": "casmurro"
+								}
+							]
+						},
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{tokenUsuario}}",
+									"type": "string"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Pesquisar livros por autor",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Todos os autores contêm o texto pesquisado', function () {",
+									"    pm.response.json().forEach(function (livro) {",
+									"        pm.expect(livro.autor.toLowerCase()).to.include('machado');",
+									"    });",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/livros?autor=machado",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"livros"
+							],
+							"query": [
+								{
+									"key": "autor",
+									"value": "machado"
+								}
+							]
+						},
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{tokenUsuario}}",
+									"type": "string"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Detalhes do livro",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/livros/{{livroId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"livros",
+								"{{livroId}}"
+							]
+						},
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{tokenUsuario}}",
+									"type": "string"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Editar livro",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Quantidade atualizada', function () {",
+									"    pm.expect(pm.response.json().quantidadeTotal).to.eql(5);",
+									"    pm.expect(pm.response.json().quantidadeDisponivel).to.eql(5);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/livros/{{livroId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"livros",
+								"{{livroId}}"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"titulo\": \"Capitães da Areia\",\n  \"autor\": \"Jorge Amado\",\n  \"isbn\": \"{{isbn}}\",\n  \"ano\": 1937,\n  \"quantidadeTotal\": 5\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Livro inexistente",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 404', function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test('Código de erro LIVRO_NAO_ENCONTRADO', function () {",
+									"    pm.expect(pm.response.json().codigo).to.eql('LIVRO_NAO_ENCONTRADO');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/livros/999999",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"livros",
+								"999999"
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "3 - Usuários",
+			"item": [
+				{
+					"name": "Listar usuários",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Não devolve o hash da senha', function () {",
+									"    pm.response.json().forEach(function (usuario) {",
+									"        pm.expect(usuario).to.not.have.property('senhaHash');",
+									"    });",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/usuarios",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"usuarios"
+							]
+						}
+					}
+				},
+				{
+					"name": "Cadastrar usuário",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.collectionVariables.set('emailNovo', 'teste' + Date.now() + '@biblioteca.test');"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 201', function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"pm.test('Não devolve a senha', function () {",
+									"    pm.expect(pm.response.json()).to.not.have.property('senhaHash');",
+									"    pm.expect(pm.response.json()).to.not.have.property('senha');",
+									"});",
+									"pm.collectionVariables.set('novoUsuarioId', pm.response.json().id);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/usuarios",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"usuarios"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"nome\": \"Usuário de Teste\",\n  \"email\": \"{{emailNovo}}\",\n  \"senha\": \"teste123\",\n  \"perfil\": \"usuario\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Cadastrar usuário com e-mail repetido",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 409', function () {",
+									"    pm.response.to.have.status(409);",
+									"});",
+									"pm.test('Código de erro EMAIL_DUPLICADO', function () {",
+									"    pm.expect(pm.response.json().codigo).to.eql('EMAIL_DUPLICADO');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/usuarios",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"usuarios"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"nome\": \"Outro\",\n  \"email\": \"{{emailNovo}}\",\n  \"senha\": \"teste123\",\n  \"perfil\": \"usuario\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Cadastrar usuário com senha curta",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 400', function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"pm.test('Código de erro DADOS_INVALIDOS', function () {",
+									"    pm.expect(pm.response.json().codigo).to.eql('DADOS_INVALIDOS');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/usuarios",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"usuarios"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"nome\": \"Outro\",\n  \"email\": \"curta@biblioteca.test\",\n  \"senha\": \"123\",\n  \"perfil\": \"usuario\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Editar usuário",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Nome alterado', function () {",
+									"    pm.expect(pm.response.json().nome).to.eql('Usuário de Teste Editado');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/usuarios/{{novoUsuarioId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"usuarios",
+								"{{novoUsuarioId}}"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"nome\": \"Usuário de Teste Editado\",\n  \"email\": \"{{emailNovo}}\",\n  \"perfil\": \"usuario\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Desativar usuário",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Conta desativada', function () {",
+									"    pm.expect(pm.response.json().ativo).to.eql(false);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/usuarios/{{novoUsuarioId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"usuarios",
+								"{{novoUsuarioId}}"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"nome\": \"Usuário de Teste Editado\",\n  \"email\": \"{{emailNovo}}\",\n  \"perfil\": \"usuario\",\n  \"ativo\": false\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Usuário desativado tenta fazer login",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 403', function () {",
+									"    pm.response.to.have.status(403);",
+									"});",
+									"pm.test('Código de erro USUARIO_INATIVO', function () {",
+									"    pm.expect(pm.response.json().codigo).to.eql('USUARIO_INATIVO');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/login",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"login"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"{{emailNovo}}\",\n  \"senha\": \"teste123\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					}
+				},
+				{
+					"name": "Usuário comum tenta listar usuários",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 403', function () {",
+									"    pm.response.to.have.status(403);",
+									"});",
+									"pm.test('Código de erro ACESSO_NEGADO', function () {",
+									"    pm.expect(pm.response.json().codigo).to.eql('ACESSO_NEGADO');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/usuarios",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"usuarios"
+							]
+						},
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{tokenUsuario}}",
+									"type": "string"
+								}
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "4 - Empréstimos (livro com 1 exemplar)",
+			"item": [
+				{
+					"name": "Cadastrar livro com 1 exemplar",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.collectionVariables.set('isbnUnico', 'UNICO-' + Date.now());",
+									"// data prevista de devolução: daqui a 7 dias",
+									"const previsao = new Date();",
+									"previsao.setDate(previsao.getDate() + 7);",
+									"pm.collectionVariables.set('dataPrevista', previsao.toISOString().slice(0, 10));"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 201', function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"pm.collectionVariables.set('livroUnicoId', pm.response.json().id);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/livros",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"livros"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"titulo\": \"Livro de Exemplar Único\",\n  \"autor\": \"Autor de Teste\",\n  \"isbn\": \"{{isbnUnico}}\",\n  \"ano\": 2020,\n  \"quantidadeTotal\": 1\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Realizar empréstimo",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 201', function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"pm.test('Empréstimo ativo', function () {",
+									"    pm.expect(pm.response.json().status).to.eql('ativo');",
+									"});",
+									"pm.collectionVariables.set('emprestimoId', pm.response.json().id);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/emprestimos",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"emprestimos"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"usuarioId\": {{usuarioComumId}},\n  \"livroId\": {{livroUnicoId}},\n  \"dataPrevista\": \"{{dataPrevista}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Disponibilidade diminuiu",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Nenhum exemplar disponível', function () {",
+									"    pm.expect(pm.response.json().quantidadeDisponivel).to.eql(0);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/livros/{{livroUnicoId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"livros",
+								"{{livroUnicoId}}"
+							]
+						}
+					}
+				},
+				{
+					"name": "Segundo empréstimo do mesmo livro (deve falhar)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 409', function () {",
+									"    pm.response.to.have.status(409);",
+									"});",
+									"pm.test('Código de erro LIVRO_INDISPONIVEL', function () {",
+									"    pm.expect(pm.response.json().codigo).to.eql('LIVRO_INDISPONIVEL');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/emprestimos",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"emprestimos"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"usuarioId\": {{usuarioComumId}},\n  \"livroId\": {{livroUnicoId}},\n  \"dataPrevista\": \"{{dataPrevista}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Registrar devolução",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Empréstimo devolvido com data', function () {",
+									"    pm.expect(pm.response.json().status).to.eql('devolvido');",
+									"    pm.expect(pm.response.json().dataDevolucao).to.not.eql(null);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/emprestimos/{{emprestimoId}}/devolucao",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"emprestimos",
+								"{{emprestimoId}}",
+								"devolucao"
+							]
+						}
+					}
+				},
+				{
+					"name": "Devolução repetida (deve falhar)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 409', function () {",
+									"    pm.response.to.have.status(409);",
+									"});",
+									"pm.test('Código de erro DEVOLUCAO_DUPLICADA', function () {",
+									"    pm.expect(pm.response.json().codigo).to.eql('DEVOLUCAO_DUPLICADA');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/emprestimos/{{emprestimoId}}/devolucao",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"emprestimos",
+								"{{emprestimoId}}",
+								"devolucao"
+							]
+						}
+					}
+				},
+				{
+					"name": "Disponibilidade voltou",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Exemplar disponível de novo', function () {",
+									"    pm.expect(pm.response.json().quantidadeDisponivel).to.eql(1);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/livros/{{livroUnicoId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"livros",
+								"{{livroUnicoId}}"
+							]
+						}
+					}
+				},
+				{
+					"name": "Novo empréstimo (deve funcionar)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 201', function () {",
+									"    pm.response.to.have.status(201);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/emprestimos",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"emprestimos"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"usuarioId\": {{usuarioComumId}},\n  \"livroId\": {{livroUnicoId}},\n  \"dataPrevista\": \"{{dataPrevista}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Empréstimo com data inválida",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 400', function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"pm.test('Código de erro DADOS_INVALIDOS', function () {",
+									"    pm.expect(pm.response.json().codigo).to.eql('DADOS_INVALIDOS');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/emprestimos",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"emprestimos"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"usuarioId\": {{usuarioComumId}},\n  \"livroId\": {{livroId}},\n  \"dataPrevista\": \"31/12/2026\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Listar todos os empréstimos (admin)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Traz usuário e livro', function () {",
+									"    const lista = pm.response.json();",
+									"    pm.expect(lista.length).to.be.above(0);",
+									"    pm.expect(lista[0]).to.have.property('usuario');",
+									"    pm.expect(lista[0]).to.have.property('livro');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/emprestimos",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"emprestimos"
+							]
+						}
+					}
+				},
+				{
+					"name": "Listar empréstimos ativos",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Só empréstimos ativos', function () {",
+									"    pm.response.json().forEach(function (emprestimo) {",
+									"        pm.expect(emprestimo.status).to.eql('ativo');",
+									"    });",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/emprestimos?status=ativo",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"emprestimos"
+							],
+							"query": [
+								{
+									"key": "status",
+									"value": "ativo"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Listar empréstimos devolvidos",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Só empréstimos devolvidos (histórico)', function () {",
+									"    pm.response.json().forEach(function (emprestimo) {",
+									"        pm.expect(emprestimo.status).to.eql('devolvido');",
+									"    });",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/emprestimos?status=devolvido",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"emprestimos"
+							],
+							"query": [
+								{
+									"key": "status",
+									"value": "devolvido"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Meus empréstimos (usuário comum)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test('Só aparecem empréstimos do próprio usuário', function () {",
+									"    const id = Number(pm.collectionVariables.get('usuarioComumId'));",
+									"    pm.response.json().forEach(function (emprestimo) {",
+									"        pm.expect(emprestimo.usuarioId).to.eql(id);",
+									"    });",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/emprestimos/meus",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"emprestimos",
+								"meus"
+							]
+						},
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{tokenUsuario}}",
+									"type": "string"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Usuário comum tenta listar todos os empréstimos",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 403', function () {",
+									"    pm.response.to.have.status(403);",
+									"});",
+									"pm.test('Código de erro ACESSO_NEGADO', function () {",
+									"    pm.expect(pm.response.json().codigo).to.eql('ACESSO_NEGADO');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/emprestimos",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"emprestimos"
+							]
+						},
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{tokenUsuario}}",
+									"type": "string"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Usuário comum tenta registrar empréstimo",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 403', function () {",
+									"    pm.response.to.have.status(403);",
+									"});",
+									"pm.test('Código de erro ACESSO_NEGADO', function () {",
+									"    pm.expect(pm.response.json().codigo).to.eql('ACESSO_NEGADO');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/emprestimos",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"emprestimos"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"usuarioId\": {{usuarioComumId}},\n  \"livroId\": {{livroId}},\n  \"dataPrevista\": \"{{dataPrevista}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{tokenUsuario}}",
+									"type": "string"
+								}
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "5 - Exclusão de livros",
+			"item": [
+				{
+					"name": "Excluir livro que tem empréstimos (deve falhar)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 409', function () {",
+									"    pm.response.to.have.status(409);",
+									"});",
+									"pm.test('Código de erro LIVRO_COM_EMPRESTIMOS', function () {",
+									"    pm.expect(pm.response.json().codigo).to.eql('LIVRO_COM_EMPRESTIMOS');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/livros/{{livroUnicoId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"livros",
+								"{{livroUnicoId}}"
+							]
+						}
+					}
+				},
+				{
+					"name": "Usuário comum tenta excluir livro",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 403', function () {",
+									"    pm.response.to.have.status(403);",
+									"});",
+									"pm.test('Código de erro ACESSO_NEGADO', function () {",
+									"    pm.expect(pm.response.json().codigo).to.eql('ACESSO_NEGADO');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/livros/{{livroId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"livros",
+								"{{livroId}}"
+							]
+						},
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{tokenUsuario}}",
+									"type": "string"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Excluir livro sem empréstimos",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('Status 204', function () {",
+									"    pm.response.to.have.status(204);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/livros/{{livroId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"livros",
+								"{{livroId}}"
+							]
+						}
+					}
+				}
+			]
+		}
+	]
+}
