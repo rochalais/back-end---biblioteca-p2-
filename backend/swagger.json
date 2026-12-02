@@ -1,0 +1,892 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "API Biblioteca",
+    "version": "1.0.0",
+    "description": "API do sistema de gerenciamento de biblioteca (livros, usuários e empréstimos).\n\nPara usar as rotas protegidas: faça o login em **POST /auth/login**, copie o token da resposta, clique em **Authorize** e cole o token.\n\nContas de teste (criadas pelo `npm run seed`): admin@biblioteca.test / admin123 (administrador) e usuario@biblioteca.test / usuario123 (usuário comum)."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8081",
+      "description": "Servidor local"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Autenticação",
+      "description": "Login e geração do token JWT"
+    },
+    {
+      "name": "Livros",
+      "description": "Acervo da biblioteca"
+    },
+    {
+      "name": "Usuários",
+      "description": "Administração de usuários (somente administrador)"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/auth/login": {
+      "post": {
+        "tags": [
+          "Autenticação"
+        ],
+        "summary": "Fazer login",
+        "description": "Rota pública. Confere e-mail e senha e devolve um token JWT válido por 2 horas.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Login"
+              },
+              "example": {
+                "email": "admin@biblioteca.test",
+                "senha": "admin123"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Login realizado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaLogin"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "E-mail ou senha não informados",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "erro": "Informe o e-mail e a senha",
+                  "codigo": "DADOS_INVALIDOS"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "E-mail ou senha incorretos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "erro": "E-mail ou senha inválidos",
+                  "codigo": "LOGIN_INVALIDO"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Conta desativada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "erro": "Conta desativada, procure a biblioteca",
+                  "codigo": "USUARIO_INATIVO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/livros": {
+      "get": {
+        "tags": [
+          "Livros"
+        ],
+        "summary": "Listar e pesquisar livros",
+        "description": "Qualquer usuário logado. Os filtros são opcionais e não diferenciam maiúsculas de minúsculas.",
+        "parameters": [
+          {
+            "name": "titulo",
+            "in": "query",
+            "required": false,
+            "description": "Parte do título",
+            "schema": {
+              "type": "string",
+              "example": "dom"
+            }
+          },
+          {
+            "name": "autor",
+            "in": "query",
+            "required": false,
+            "description": "Parte do nome do autor",
+            "schema": {
+              "type": "string",
+              "example": "machado"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de livros",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Livro"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NaoAutenticado"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Livros"
+        ],
+        "summary": "Cadastrar livro",
+        "description": "Somente administrador. A quantidade disponível começa igual à quantidade total.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LivroEntrada"
+              },
+              "example": {
+                "titulo": "Capitães da Areia",
+                "autor": "Jorge Amado",
+                "isbn": "9788500000066",
+                "ano": 1937,
+                "quantidadeTotal": 2
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Livro cadastrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Livro"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "erro": "Título e autor são obrigatórios",
+                  "codigo": "DADOS_INVALIDOS"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NaoAutenticado"
+          },
+          "403": {
+            "$ref": "#/components/responses/SemPermissao"
+          },
+          "409": {
+            "description": "ISBN já cadastrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "erro": "Já existe um livro com esse ISBN",
+                  "codigo": "ISBN_DUPLICADO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/livros/{id}": {
+      "get": {
+        "tags": [
+          "Livros"
+        ],
+        "summary": "Detalhes de um livro",
+        "description": "Qualquer usuário logado.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Livro encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Livro"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Id inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "erro": "Id inválido",
+                  "codigo": "ID_INVALIDO"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NaoAutenticado"
+          },
+          "404": {
+            "description": "Livro não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "erro": "Livro não encontrado",
+                  "codigo": "LIVRO_NAO_ENCONTRADO"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Livros"
+        ],
+        "summary": "Editar livro",
+        "description": "Somente administrador. A quantidade disponível é recalculada pelo servidor (total menos exemplares emprestados).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LivroEntrada"
+              },
+              "example": {
+                "titulo": "Dom Casmurro",
+                "autor": "Machado de Assis",
+                "isbn": "9788500000011",
+                "ano": 1899,
+                "quantidadeTotal": 4
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Livro atualizado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Livro"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos ou total menor que o emprestado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "erro": "A quantidade total não pode ser menor que a quantidade emprestada (2)",
+                  "codigo": "DADOS_INVALIDOS"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NaoAutenticado"
+          },
+          "403": {
+            "$ref": "#/components/responses/SemPermissao"
+          },
+          "404": {
+            "description": "Livro não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "erro": "Livro não encontrado",
+                  "codigo": "LIVRO_NAO_ENCONTRADO"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ISBN já usado por outro livro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "erro": "Já existe um livro com esse ISBN",
+                  "codigo": "ISBN_DUPLICADO"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Livros"
+        ],
+        "summary": "Excluir livro",
+        "description": "Somente administrador. Livro que já teve empréstimo não pode ser excluído, para não perder o histórico.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Livro excluído"
+          },
+          "401": {
+            "$ref": "#/components/responses/NaoAutenticado"
+          },
+          "403": {
+            "$ref": "#/components/responses/SemPermissao"
+          },
+          "404": {
+            "description": "Livro não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "erro": "Livro não encontrado",
+                  "codigo": "LIVRO_NAO_ENCONTRADO"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Livro com empréstimos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "erro": "Este livro tem empréstimos registrados e não pode ser excluído",
+                  "codigo": "LIVRO_COM_EMPRESTIMOS"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/usuarios": {
+      "get": {
+        "tags": [
+          "Usuários"
+        ],
+        "summary": "Listar usuários",
+        "description": "Somente administrador. O hash da senha não é devolvido.",
+        "responses": {
+          "200": {
+            "description": "Lista de usuários",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Usuario"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NaoAutenticado"
+          },
+          "403": {
+            "$ref": "#/components/responses/SemPermissao"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Usuários"
+        ],
+        "summary": "Cadastrar usuário",
+        "description": "Somente administrador (não existe cadastro público). Se o perfil não for informado, o usuário é criado como comum.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UsuarioEntrada"
+              },
+              "example": {
+                "nome": "Ana Lima",
+                "email": "ana@biblioteca.test",
+                "senha": "ana12345",
+                "perfil": "usuario"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Usuário cadastrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Usuario"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "erro": "A senha deve ter pelo menos 6 caracteres",
+                  "codigo": "DADOS_INVALIDOS"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NaoAutenticado"
+          },
+          "403": {
+            "$ref": "#/components/responses/SemPermissao"
+          },
+          "409": {
+            "description": "E-mail já cadastrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "erro": "E-mail já cadastrado",
+                  "codigo": "EMAIL_DUPLICADO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/usuarios/{id}": {
+      "put": {
+        "tags": [
+          "Usuários"
+        ],
+        "summary": "Editar, desativar ou reativar usuário",
+        "description": "Somente administrador. A senha só é trocada se for enviada. Com ativo = false a conta perde o acesso na próxima requisição.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UsuarioEdicao"
+              },
+              "example": {
+                "nome": "João Pereira",
+                "email": "joao@biblioteca.test",
+                "perfil": "usuario",
+                "ativo": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Usuário atualizado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Usuario"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "erro": "Perfil deve ser admin ou usuario",
+                  "codigo": "DADOS_INVALIDOS"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NaoAutenticado"
+          },
+          "403": {
+            "$ref": "#/components/responses/SemPermissao"
+          },
+          "404": {
+            "description": "Usuário não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "erro": "Usuário não encontrado",
+                  "codigo": "USUARIO_NAO_ENCONTRADO"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "E-mail usado por outro usuário",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "erro": "E-mail já cadastrado",
+                  "codigo": "EMAIL_DUPLICADO"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "responses": {
+      "NaoAutenticado": {
+        "description": "Token ausente, inválido ou expirado",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Erro"
+            },
+            "example": {
+              "erro": "Token não informado",
+              "codigo": "TOKEN_AUSENTE"
+            }
+          }
+        }
+      },
+      "SemPermissao": {
+        "description": "Usuário logado sem permissão (não é administrador)",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Erro"
+            },
+            "example": {
+              "erro": "Acesso permitido apenas para administradores",
+              "codigo": "ACESSO_NEGADO"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Erro": {
+        "type": "object",
+        "properties": {
+          "erro": {
+            "type": "string",
+            "example": "Livro não encontrado"
+          },
+          "codigo": {
+            "type": "string",
+            "example": "LIVRO_NAO_ENCONTRADO"
+          }
+        }
+      },
+      "Login": {
+        "type": "object",
+        "required": [
+          "email",
+          "senha"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "admin@biblioteca.test"
+          },
+          "senha": {
+            "type": "string",
+            "example": "admin123"
+          }
+        }
+      },
+      "RespostaLogin": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+          },
+          "usuario": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "example": 1
+              },
+              "nome": {
+                "type": "string",
+                "example": "Administrador"
+              },
+              "email": {
+                "type": "string",
+                "example": "admin@biblioteca.test"
+              },
+              "perfil": {
+                "type": "string",
+                "example": "admin"
+              }
+            }
+          }
+        }
+      },
+      "Livro": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 1
+          },
+          "titulo": {
+            "type": "string",
+            "example": "Dom Casmurro"
+          },
+          "autor": {
+            "type": "string",
+            "example": "Machado de Assis"
+          },
+          "isbn": {
+            "type": "string",
+            "example": "9788500000011"
+          },
+          "ano": {
+            "type": "integer",
+            "example": 1899
+          },
+          "quantidadeTotal": {
+            "type": "integer",
+            "example": 3
+          },
+          "quantidadeDisponivel": {
+            "type": "integer",
+            "example": 2
+          }
+        }
+      },
+      "LivroEntrada": {
+        "type": "object",
+        "required": [
+          "titulo",
+          "autor",
+          "isbn",
+          "ano",
+          "quantidadeTotal"
+        ],
+        "properties": {
+          "titulo": {
+            "type": "string"
+          },
+          "autor": {
+            "type": "string"
+          },
+          "isbn": {
+            "type": "string",
+            "description": "Único para cada livro"
+          },
+          "ano": {
+            "type": "integer"
+          },
+          "quantidadeTotal": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "Usuario": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 2
+          },
+          "nome": {
+            "type": "string",
+            "example": "Maria Souza"
+          },
+          "email": {
+            "type": "string",
+            "example": "usuario@biblioteca.test"
+          },
+          "perfil": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "usuario"
+            ]
+          },
+          "ativo": {
+            "type": "boolean",
+            "example": true
+          }
+        }
+      },
+      "UsuarioEntrada": {
+        "type": "object",
+        "required": [
+          "nome",
+          "email",
+          "senha"
+        ],
+        "properties": {
+          "nome": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "senha": {
+            "type": "string",
+            "minLength": 6
+          },
+          "perfil": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "usuario"
+            ],
+            "default": "usuario"
+          }
+        }
+      },
+      "UsuarioEdicao": {
+        "type": "object",
+        "required": [
+          "nome",
+          "email",
+          "perfil"
+        ],
+        "properties": {
+          "nome": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "senha": {
+            "type": "string",
+            "minLength": 6,
+            "description": "Opcional, só se for trocar a senha"
+          },
+          "perfil": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "usuario"
+            ]
+          },
+          "ativo": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}
