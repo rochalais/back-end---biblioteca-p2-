@@ -13,11 +13,13 @@ function Home({ usuario }) {
 
       <div className="cartoes">
         <Cartao titulo="Catálogo" descricao="Consultar e pesquisar livros e ver a disponibilidade." link="/livros" />
+        <Cartao titulo="Meus empréstimos" descricao="Ver os livros que você pegou e o histórico." link="/meus-emprestimos" />
 
         {admin && (
           <>
             <Cartao titulo="Administrar livros" descricao="Cadastrar, editar e excluir livros." link="/admin/livros" />
             <Cartao titulo="Administrar usuários" descricao="Cadastrar, editar e desativar usuários." link="/admin/usuarios" />
+            <Cartao titulo="Empréstimos" descricao="Registrar empréstimos e devoluções." link="/emprestimos" />
           </>
         )}
       </div>

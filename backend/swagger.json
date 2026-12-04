@@ -23,6 +23,10 @@
     {
       "name": "Usuários",
       "description": "Administração de usuários (somente administrador)"
+    },
+    {
+      "name": "Empréstimos",
+      "description": "Empréstimos e devoluções"
     }
   ],
   "security": [
@@ -637,6 +641,253 @@
           }
         }
       }
+    },
+    "/emprestimos": {
+      "get": {
+        "tags": [
+          "Empréstimos"
+        ],
+        "summary": "Listar todos os empréstimos",
+        "description": "Somente administrador. Pode filtrar por status.",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ativo",
+                "devolvido"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de empréstimos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Emprestimo"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Status inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "erro": "Status deve ser ativo ou devolvido",
+                  "codigo": "DADOS_INVALIDOS"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NaoAutenticado"
+          },
+          "403": {
+            "$ref": "#/components/responses/SemPermissao"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Empréstimos"
+        ],
+        "summary": "Registrar empréstimo",
+        "description": "Somente administrador. A data do empréstimo é a data de hoje. Só empresta se houver exemplar disponível, e a disponibilidade diminui na mesma transação.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmprestimoEntrada"
+              },
+              "example": {
+                "usuarioId": 2,
+                "livroId": 4,
+                "dataPrevista": "2026-12-20"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Empréstimo registrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Emprestimo"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "erro": "Data prevista inválida (use AAAA-MM-DD)",
+                  "codigo": "DADOS_INVALIDOS"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NaoAutenticado"
+          },
+          "403": {
+            "$ref": "#/components/responses/SemPermissao"
+          },
+          "404": {
+            "description": "Usuário ou livro não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "erro": "Livro não encontrado",
+                  "codigo": "LIVRO_NAO_ENCONTRADO"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Sem exemplar disponível ou usuário desativado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "erro": "Livro indisponível para empréstimo",
+                  "codigo": "LIVRO_INDISPONIVEL"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/emprestimos/meus": {
+      "get": {
+        "tags": [
+          "Empréstimos"
+        ],
+        "summary": "Meus empréstimos",
+        "description": "Qualquer usuário logado. Mostra apenas os empréstimos do dono do token (ativos e devolvidos).",
+        "responses": {
+          "200": {
+            "description": "Empréstimos do usuário logado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Emprestimo"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NaoAutenticado"
+          }
+        }
+      }
+    },
+    "/emprestimos/{id}/devolucao": {
+      "patch": {
+        "tags": [
+          "Empréstimos"
+        ],
+        "summary": "Registrar devolução",
+        "description": "Somente administrador. Marca o empréstimo como devolvido, grava a data de hoje e devolve o exemplar ao acervo.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Devolução registrada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Emprestimo"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Id inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "erro": "Id inválido",
+                  "codigo": "ID_INVALIDO"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NaoAutenticado"
+          },
+          "403": {
+            "$ref": "#/components/responses/SemPermissao"
+          },
+          "404": {
+            "description": "Empréstimo não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "erro": "Empréstimo não encontrado",
+                  "codigo": "EMPRESTIMO_NAO_ENCONTRADO"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Empréstimo já devolvido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                },
+                "example": {
+                  "erro": "Este empréstimo já foi devolvido",
+                  "codigo": "DEVOLUCAO_DUPLICADA"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -683,11 +934,11 @@
         "properties": {
           "erro": {
             "type": "string",
-            "example": "Livro não encontrado"
+            "example": "Livro indisponível para empréstimo"
           },
           "codigo": {
             "type": "string",
-            "example": "LIVRO_NAO_ENCONTRADO"
+            "example": "LIVRO_INDISPONIVEL"
           }
         }
       },
@@ -884,6 +1135,75 @@
           },
           "ativo": {
             "type": "boolean"
+          }
+        }
+      },
+      "Emprestimo": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 1
+          },
+          "usuarioId": {
+            "type": "integer",
+            "example": 2
+          },
+          "livroId": {
+            "type": "integer",
+            "example": 4
+          },
+          "dataEmprestimo": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-01"
+          },
+          "dataPrevista": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-08"
+          },
+          "dataDevolucao": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "example": null
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ativo",
+              "devolvido"
+            ]
+          },
+          "usuario": {
+            "type": "object",
+            "description": "id, nome e email (só na listagem do administrador)"
+          },
+          "livro": {
+            "type": "object",
+            "description": "id, titulo e autor"
+          }
+        }
+      },
+      "EmprestimoEntrada": {
+        "type": "object",
+        "required": [
+          "usuarioId",
+          "livroId",
+          "dataPrevista"
+        ],
+        "properties": {
+          "usuarioId": {
+            "type": "integer"
+          },
+          "livroId": {
+            "type": "integer"
+          },
+          "dataPrevista": {
+            "type": "string",
+            "format": "date",
+            "description": "AAAA-MM-DD, não pode ser antes de hoje"
           }
         }
       }

@@ -8,11 +8,13 @@ function Menu({ usuario, onSair }) {
 
       <NavLink to="/" end>Início</NavLink>
       <NavLink to="/livros">Catálogo</NavLink>
+      <NavLink to="/meus-emprestimos">Meus empréstimos</NavLink>
 
       {usuario.perfil === 'admin' && (
         <>
           <NavLink to="/admin/livros">Livros</NavLink>
           <NavLink to="/admin/usuarios">Usuários</NavLink>
+          <NavLink to="/emprestimos">Empréstimos</NavLink>
         </>
       )}
 

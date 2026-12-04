@@ -6,6 +6,7 @@ const db = require('./config/db_sequelize');
 const authRoutes = require('./routes/authRoutes');
 const livroRoutes = require('./routes/livroRoutes');
 const usuarioRoutes = require('./routes/usuarioRoutes');
+const emprestimoRoutes = require('./routes/emprestimoRoutes');
 
 const app = express();
 
@@ -20,6 +21,7 @@ app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocumento));
 app.use(authRoutes);
 app.use(livroRoutes);
 app.use(usuarioRoutes);
+app.use(emprestimoRoutes);
 
 // rota que não existe
 app.use((req, res) => {
